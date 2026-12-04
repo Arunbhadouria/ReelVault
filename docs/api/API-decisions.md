@@ -535,6 +535,15 @@ Detailed search parameters and response formats remain to be finalized.
 
 ---
 
+## 9B. Devices API (Push Notification Registration)
+
+**Decision:** Expose `/devices` (`GET /devices`, `POST /devices`, `DELETE /devices/{deviceId}`) using idempotent upsert by `pushToken`.
+
+- **Token Ownership Transfer on Shared Physical Devices**: Because `Device.pushToken` is globally `@unique`, if User A logs out on a phone and User B signs into that same phone, `POST /devices` upserts on `pushToken` and updates `{ userId, platform }`. This prevents unique-constraint crashes (`P2002`) and ensures User A's private rediscovery notifications are never delivered to User B's session.
+- **Explicit Device Deletion**: `DELETE /devices/{deviceId}` enforces `[id, userId]` ownership isolation and returns `404 Not Found` if missing or owned by another user.
+
+---
+
 ## 10. HTTP Status Codes
 
 The API will use standard HTTP status codes.
@@ -702,7 +711,7 @@ The following items require further design or confirmation.
 | Search | Define search parameters and indexing strategy |
 | Rediscovery | Finalized Phase 1 feed and interaction history contract (`openapi.yaml`) |
 | ZIP import | Define upload, processing, progress, and retry APIs |
-| Notifications | Preferences contract finalized; device registration and BullMQ push dispatch pending |
+| Notifications | Preferences, Devices APIs, and BullMQ + Expo Push dispatch worker implemented |
 | Account deletion | Verify all cascade behavior and transactional requirements |
 | Error handling | Consider standardizing validation response structures |
 

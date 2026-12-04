@@ -1,5 +1,9 @@
 import { prisma } from "../../database/prisma.js";
-import type { InteractionType } from "../../generated/prisma/enums.js";
+import type {
+  InteractionType,
+  RediscoveryFrequency,
+} from "../../generated/prisma/enums.js";
+import type { CustomSchedule } from "../preferences/preferences.types.js";
 import type { ReelRecord } from "../reels/reels.types.js";
 import type { RediscoveryHistoryRecord } from "./rediscovery.types.js";
 
@@ -84,5 +88,63 @@ export async function createRediscoveryInteraction(
     }
 
     return interaction;
+  });
+}
+
+export interface PushEligibleUserPreference {
+  userId: string;
+  frequency: RediscoveryFrequency;
+  customSchedule: CustomSchedule | null;
+}
+
+/**
+ * Fetches users who have enabled both rediscovery and push notifications
+ * AND have at least one registered device with a non-null push token.
+ */
+export async function findUsersEligibleForPushSweep(): Promise<
+  PushEligibleUserPreference[]
+> {
+  const rows = await prisma.userPreference.findMany({
+    where: {
+      rediscoveryEnabled: true,
+      notificationsEnabled: true,
+      user: {
+        devices: {
+          some: {
+            pushToken: {
+              not: null,
+            },
+          },
+        },
+      },
+    },
+    select: {
+      userId: true,
+      frequency: true,
+      customSchedule: true,
+    },
+  });
+
+  return rows.map((row) => ({
+    userId: row.userId,
+    frequency: row.frequency,
+    customSchedule: (row.customSchedule as CustomSchedule | null) ?? null,
+  }));
+}
+
+/**
+ * Logs a passive push notification impression (interactionType: null)
+ * so the pushed Reel enters its 14-day cooldown window.
+ */
+export async function recordPushImpression(
+  userId: string,
+  reelId: string,
+): Promise<RediscoveryHistoryRecord> {
+  return prisma.rediscoveryHistory.create({
+    data: {
+      userId,
+      reelId,
+      interactionType: null,
+    },
   });
 }

@@ -38,7 +38,8 @@ export function errorMiddleware(
         error.message === "Reel not found" ||
         error.message === "Category not found" ||
         error.message === "Collection not found" ||
-        error.message === "Note not found"
+        error.message === "Note not found" ||
+        error.message === "Device not found"
     ) {
         res.status(404).json({
             message: error.message,

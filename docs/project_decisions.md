@@ -1125,14 +1125,27 @@ These principles apply throughout ReelVault development:
   - Service layer (`getRediscoveryFeed`, `interactWithRediscoveryReel`): pure idempotent read feed, cooldown suppression (`OPENED`/`COMPLETED`: 30d, `IMPRESSION`: 14d, `DISMISSED`: 7d, `SKIPPED`: 3d), rule-based scoring (`TO_WATCH` +50 / `WATCHED` +20 + age boost capped at +52 weeks - 15 pts per recent dismissal), and strict ownership checks.
   - Controller & Routes (`GET /api/v1/rediscovery/feed`, `POST /api/v1/rediscovery/:reelId/interact`) mounted in `app.ts`.
 
+- Complete Devices Management Module — Phase 2 (`/api/v1/devices`):
+  - OpenAPI 3.1.0 contract (`GET /devices`, `POST /devices`, `DELETE /devices/{deviceId}`) and architectural decision recorded in `API-decisions.md` Section 9B.
+  - Validation with Zod (`registerDeviceSchema` for `pushToken` 1–500 chars and `DevicePlatform` enum `ANDROID | IOS`).
+  - Repository & Service layers using idempotent `upsert` on globally unique `pushToken` (cleanly transferring token ownership on shared phones) and composite `[id, userId]` ownership verification on delete.
+  - Controller & Routes mounted in `app.ts` under `/api/v1/devices` with `"Device not found"` mapped to 404.
+
+- Complete Background Infrastructure & Push Dispatch — Phase 3 (`config/redis.ts`, `queues/`, `workers/`):
+  - Redis configuration (`getBullMqConnectionOptions`, `checkRedisConnection`) with `maxRetriesPerRequest: null` and graceful degradation when Redis is offline.
+  - BullMQ Queue (`rediscovery-notifications`) using `upsertJobScheduler` (`0 * * * *` UTC hourly cron) and deterministic `jobId` deduplication (`rediscovery-${userId}-${windowKey}`) with exponential backoff retries.
+  - Expo Push API v2 client (`expoPush.client.ts`) with 100-message batching, optional `EXPO_PUSH_DRY_RUN=true` dev simulation, and `DeviceNotRegistered` ticket parsing.
+  - BullMQ Worker (`rediscovery.worker.ts`) performing fan-out sweep across opted-in users, matching `DAILY`/`WEEKLY`/`CUSTOM` UTC schedules, pruning unregistered device tokens, and logging passive push impressions (`interactionType: null`) into `RediscoveryHistory`.
+  - Integrated worker startup and `SIGINT`/`SIGTERM` graceful shutdown into `server.ts`.
+
 ## Currently Working On
 
-- Verification & Postman Testing of Phase 1 (User Preferences & Rediscovery Engine).
+- Verification of Redis + BullMQ Rediscovery Worker & next feature planning.
 
 ## Immediate Next Task
 
-- Test `/api/v1/preferences` and `/api/v1/rediscovery` endpoints in Postman.
-- Proceed to **Phase 2: Device Token Registration (`/api/v1/devices`)** and **Phase 3: BullMQ + Redis Background Workers & Notification Dispatch**.
+- Verify server startup with Docker Redis (`npm run dev`).
+- Implement **Search & Filtering enhancements** (`GET /api/v1/reels?q=...` across captions and private notes) OR **Bulk Instagram ZIP Import** (`/api/v1/imports`).
 
 ---
 

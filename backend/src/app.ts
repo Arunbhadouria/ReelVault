@@ -10,6 +10,7 @@ import collectionRoutes from "./modules/collections/collections.routes.js";
 import noteRoutes from "./modules/notes/notes.routes.js";
 import preferenceRoutes from "./modules/preferences/preferences.routes.js";
 import rediscoveryRoutes from "./modules/rediscovery/rediscovery.routes.js";
+import deviceRoutes from "./modules/devices/devices.routes.js";
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use("/api/v1/collections", collectionRoutes);
 app.use("/api/v1/notes", noteRoutes);
 app.use("/api/v1/preferences", preferenceRoutes);
 app.use("/api/v1/rediscovery", rediscoveryRoutes);
+app.use("/api/v1/devices", deviceRoutes);
 
 app.use(errorMiddleware);
 
