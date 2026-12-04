@@ -1119,17 +1119,20 @@ These principles apply throughout ReelVault development:
   - Service layer enforcing cross-field invariants (`CUSTOM` frequency requires a non-null `customSchedule`).
   - Controller & Routes (`GET /api/v1/preferences`, `PATCH /api/v1/preferences`) mounted in `app.ts`.
 
+- Complete Rediscovery Engine Module — Phase 1 (`/api/v1/rediscovery`):
+  - Validation with Zod (`rediscoveryFeedQuerySchema` with `limit` 1–20, `interactSchema` validating `InteractionType`).
+  - Repository layer (`findEligibleReelsForRediscovery` using `(userId, status, savedAt)` index, `findRecentRediscoveryHistory` using `(userId, shownAt)` index, transactional `createRediscoveryInteraction` auto-transitioning `Reel.status` to `COMPLETED` on `COMPLETED` interactions).
+  - Service layer (`getRediscoveryFeed`, `interactWithRediscoveryReel`): pure idempotent read feed, cooldown suppression (`OPENED`/`COMPLETED`: 30d, `IMPRESSION`: 14d, `DISMISSED`: 7d, `SKIPPED`: 3d), rule-based scoring (`TO_WATCH` +50 / `WATCHED` +20 + age boost capped at +52 weeks - 15 pts per recent dismissal), and strict ownership checks.
+  - Controller & Routes (`GET /api/v1/rediscovery/feed`, `POST /api/v1/rediscovery/:reelId/interact`) mounted in `app.ts`.
+
 ## Currently Working On
 
-- **Phase 1: Rediscovery Engine & User Preferences (`/api/v1/preferences`, `/api/v1/rediscovery`)**:
-  - Step 1 (Completed): Authored OpenAPI 3.1.0 endpoints & schemas (`docs/api/openapi.yaml`) and API design decisions (`docs/api/API-decisions.md`).
-  - Step 2 (Completed): User Preferences Module (`GET /api/v1/preferences`, `PATCH /api/v1/preferences`).
-  - Step 3 (Next): Implement Rediscovery Engine Module (`rediscovery.validation.ts`, `rediscovery.types.ts`, `rediscovery.repository.ts`, `rediscovery.service.ts`, `rediscovery.controller.ts`, `rediscovery.routes.ts`).
-  - Step 4: Mount in `app.ts`, verify TypeScript compilation, and test in Postman.
+- Verification & Postman Testing of Phase 1 (User Preferences & Rediscovery Engine).
 
 ## Immediate Next Task
 
-Test User Preferences endpoints in Postman (optional now or with Rediscovery), then proceed to Step 3: Implement the **Rediscovery Engine** (`GET /api/v1/rediscovery/feed` and `POST /api/v1/rediscovery/:reelId/interact`).
+- Test `/api/v1/preferences` and `/api/v1/rediscovery` endpoints in Postman.
+- Proceed to **Phase 2: Device Token Registration (`/api/v1/devices`)** and **Phase 3: BullMQ + Redis Background Workers & Notification Dispatch**.
 
 ---
 

@@ -1,0 +1,88 @@
+import { prisma } from "../../database/prisma.js";
+import type { InteractionType } from "../../generated/prisma/enums.js";
+import type { ReelRecord } from "../reels/reels.types.js";
+import type { RediscoveryHistoryRecord } from "./rediscovery.types.js";
+
+const CANDIDATE_POOL_LIMIT = 250;
+
+/**
+ * Fetches candidate Reels owned by the user that are eligible for rediscovery.
+ * Excludes ARCHIVED, COMPLETED, and UNAVAILABLE items.
+ * Backed by @@index([userId, status, savedAt]).
+ */
+export async function findEligibleReelsForRediscovery(
+  userId: string,
+): Promise<ReelRecord[]> {
+  return prisma.reel.findMany({
+    where: {
+      userId,
+      status: {
+        in: ["TO_WATCH", "WATCHED"],
+      },
+      availabilityStatus: {
+        not: "UNAVAILABLE",
+      },
+    },
+    orderBy: {
+      savedAt: "asc",
+    },
+    take: CANDIDATE_POOL_LIMIT,
+  });
+}
+
+/**
+ * Fetches recent RediscoveryHistory entries for a user starting from `since`.
+ * Backed by @@index([userId, shownAt]).
+ */
+export async function findRecentRediscoveryHistory(
+  userId: string,
+  since: Date,
+): Promise<RediscoveryHistoryRecord[]> {
+  return prisma.rediscoveryHistory.findMany({
+    where: {
+      userId,
+      shownAt: {
+        gte: since,
+      },
+    },
+    orderBy: {
+      shownAt: "desc",
+    },
+  });
+}
+
+/**
+ * Records a user interaction in RediscoveryHistory.
+ * If the interaction type is COMPLETED, atomically updates the Reel's status to COMPLETED.
+ */
+export async function createRediscoveryInteraction(
+  userId: string,
+  reelId: string,
+  type: InteractionType,
+): Promise<RediscoveryHistoryRecord> {
+  return prisma.$transaction(async (tx) => {
+    const interaction = await tx.rediscoveryHistory.create({
+      data: {
+        userId,
+        reelId,
+        interactionType: type,
+      },
+    });
+
+    if (type === "COMPLETED") {
+      await tx.reel.update({
+        where: {
+          id_userId: {
+            id: reelId,
+            userId,
+          },
+        },
+        data: {
+          status: "COMPLETED",
+        },
+      });
+    }
+
+    return interaction;
+  });
+}
