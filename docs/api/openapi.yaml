@@ -22,6 +22,10 @@ tags:
     description: User-defined groupings, project folders, and collection management
   - name: Notes
     description: Private annotations and personal notes for saved Reels
+  - name: Preferences
+    description: User rediscovery schedule and notification preferences
+  - name: Rediscovery
+    description: Algorithmic rediscovery feed and interaction feedback loop
 
 paths:
   /auth/register:
@@ -1020,6 +1024,174 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /preferences:
+    get:
+      tags:
+        - Preferences
+      summary: Get user rediscovery and notification preferences
+      description: |
+        Retrieves the authenticated user's rediscovery preferences.
+        If no record exists yet, lazily initializes and returns the default settings.
+      operationId: getPreferences
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Preferences retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SinglePreferenceResponse"
+        "401":
+          description: Authentication required or access token invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags:
+        - Preferences
+      summary: Update user rediscovery and notification preferences
+      description: |
+        Partially updates rediscovery frequency, custom schedule, and notification toggles.
+        When `frequency` is set to `CUSTOM`, `customSchedule` must be present (either in the request or already configured).
+      operationId: updatePreferences
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePreferenceRequest"
+            example:
+              rediscoveryEnabled: true
+              frequency: CUSTOM
+              notificationsEnabled: true
+              customSchedule:
+                preferredHourUtc: 14
+                daysOfWeek: [1, 3, 5]
+      responses:
+        "200":
+          description: Preferences updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SinglePreferenceResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZodValidationError"
+        "401":
+          description: Authentication required or access token invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /rediscovery/feed:
+    get:
+      tags:
+        - Rediscovery
+      summary: Retrieve personalized rediscovery Reel candidates
+      description: |
+        Returns ranked Reel candidates selected by the rule-based rediscovery engine.
+        Excludes ARCHIVED and COMPLETED reels as well as items within active cooldown windows.
+        Safe, idempotent read: does not mutate RediscoveryHistory on GET.
+      operationId: getRediscoveryFeed
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of rediscovery candidates to return (1 - 20)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        "200":
+          description: Rediscovery feed retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RediscoveryFeedResponse"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZodValidationError"
+        "401":
+          description: Authentication required or access token invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /rediscovery/{reelId}/interact:
+    parameters:
+      - name: reelId
+        in: path
+        required: true
+        description: UUID of the Reel
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags:
+        - Rediscovery
+      summary: Record user interaction with a rediscovered Reel
+      description: |
+        Logs an explicit interaction (`OPENED`, `COMPLETED`, `SKIPPED`, or `DISMISSED`) in `RediscoveryHistory`.
+        If `type` is `COMPLETED`, the Reel's status is also atomically updated to `COMPLETED`.
+      operationId: recordRediscoveryInteraction
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RediscoveryInteractRequest"
+            example:
+              type: OPENED
+      responses:
+        "201":
+          description: Interaction recorded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RediscoveryInteractResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZodValidationError"
+        "401":
+          description: Authentication required or access token invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
 
 components:
   securitySchemes:
@@ -1582,6 +1754,174 @@ components:
           maxLength: 5000
           description: Updated note text content (1 - 5000 characters)
           example: Remember to install the required packages and configure environment variables.
+
+    RediscoveryFrequency:
+      type: string
+      enum:
+        - DAILY
+        - WEEKLY
+        - CUSTOM
+      description: Preferred cadence for rediscovery suggestions
+      example: DAILY
+
+    CustomSchedule:
+      type: object
+      additionalProperties: false
+      required:
+        - preferredHourUtc
+        - daysOfWeek
+      properties:
+        preferredHourUtc:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: Preferred UTC hour (0-23) for scheduled rediscovery digests
+          example: 14
+        daysOfWeek:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          description: Days of week (0 = Sunday .. 6 = Saturday)
+          example: [1, 3, 5]
+
+    UserPreferenceResponse:
+      type: object
+      required:
+        - userId
+        - rediscoveryEnabled
+        - frequency
+        - customSchedule
+        - notificationsEnabled
+        - updatedAt
+      properties:
+        userId:
+          type: string
+          format: uuid
+        rediscoveryEnabled:
+          type: boolean
+        frequency:
+          $ref: "#/components/schemas/RediscoveryFrequency"
+        customSchedule:
+          anyOf:
+            - $ref: "#/components/schemas/CustomSchedule"
+            - type: "null"
+        notificationsEnabled:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+
+    SinglePreferenceResponse:
+      type: object
+      required:
+        - preference
+      properties:
+        preference:
+          $ref: "#/components/schemas/UserPreferenceResponse"
+
+    UpdatePreferenceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        rediscoveryEnabled:
+          type: boolean
+        frequency:
+          $ref: "#/components/schemas/RediscoveryFrequency"
+        customSchedule:
+          anyOf:
+            - $ref: "#/components/schemas/CustomSchedule"
+            - type: "null"
+        notificationsEnabled:
+          type: boolean
+
+    InteractionType:
+      type: string
+      enum:
+        - OPENED
+        - COMPLETED
+        - SKIPPED
+        - DISMISSED
+      description: User response to a rediscovery suggestion
+      example: OPENED
+
+    RediscoveryFeedItem:
+      type: object
+      required:
+        - reel
+        - score
+        - reason
+      properties:
+        reel:
+          $ref: "#/components/schemas/ReelResponse"
+        score:
+          type: number
+          description: Deterministic rule-based priority score
+          example: 64
+        reason:
+          type: string
+          description: Human-readable explanation for why this Reel was surfaced
+          example: Unwatched Reel saved 14 days ago
+
+    RediscoveryFeedResponse:
+      type: object
+      required:
+        - enabled
+        - reels
+      properties:
+        enabled:
+          type: boolean
+          description: Whether rediscovery is enabled in the user's preferences
+        reels:
+          type: array
+          items:
+            $ref: "#/components/schemas/RediscoveryFeedItem"
+
+    RediscoveryInteractRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+      properties:
+        type:
+          $ref: "#/components/schemas/InteractionType"
+
+    RediscoveryHistoryResponse:
+      type: object
+      required:
+        - id
+        - userId
+        - reelId
+        - shownAt
+        - interactionType
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        reelId:
+          type: string
+          format: uuid
+        shownAt:
+          type: string
+          format: date-time
+        interactionType:
+          anyOf:
+            - $ref: "#/components/schemas/InteractionType"
+            - type: "null"
+
+    RediscoveryInteractResponse:
+      type: object
+      required:
+        - interaction
+      properties:
+        interaction:
+          $ref: "#/components/schemas/RediscoveryHistoryResponse"
 
   responses:
     NotFound:

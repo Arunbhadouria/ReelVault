@@ -516,6 +516,25 @@ Detailed search parameters and response formats remain to be finalized.
 
 ---
 
+## 9A. Preferences and Rediscovery API
+
+### 9A.1 User Preferences
+
+**Decision:** Expose `GET /preferences` and `PATCH /preferences` for managing rediscovery cadence and notification opt-in.
+
+- `GET /preferences` lazily initializes a default `UserPreference` row (`rediscoveryEnabled: true`, `frequency: DAILY`, `notificationsEnabled: false`) if none exists, guaranteeing a consistent contract even for users registered prior to this feature.
+- `PATCH /preferences` enforces the invariant that `customSchedule` (`preferredHourUtc`, `daysOfWeek`) must be populated whenever `frequency` is `CUSTOM`.
+
+### 9A.2 Rediscovery Feed & Feedback Loop
+
+**Decision:** Separate feed retrieval (`GET /rediscovery/feed`) from interaction logging (`POST /rediscovery/{reelId}/interact`).
+
+- **Pure Idempotent Read**: `GET /rediscovery/feed` never mutates `RediscoveryHistory`. Recording impressions during `GET` would cause repeated client fetches or retries to deplete the feed unexpectedly.
+- **Rule-Based Deterministic Scoring**: Eligible reels (`TO_WATCH`, `WATCHED`; excluding `ARCHIVED` and `COMPLETED`) are filtered by interaction cooldown windows (`OPENED`: 30 days, `DISMISSED`: 7 days, `SKIPPED`: 3 days, push impression: 14 days) and ranked by status weight + age boost - dismissal penalties.
+- **Explicit Interaction Endpoint**: `POST /rediscovery/{reelId}/interact` logs `OPENED`, `COMPLETED`, `SKIPPED`, or `DISMISSED` in `RediscoveryHistory`. Recording `COMPLETED` atomically updates the parent Reel's `status` to `COMPLETED` in a database transaction.
+
+---
+
 ## 10. HTTP Status Codes
 
 The API will use standard HTTP status codes.
@@ -677,13 +696,13 @@ The following items require further design or confirmation.
 | Reel library | Confirm default sort order and pagination limits |
 | Reel URL | Final URL normalization and supported URL formats |
 | Reel metadata | Define metadata enrichment workflow |
-| Categories | Finalize CRUD and assignment endpoints |
-| Collections | Finalize CRUD and assignment endpoints |
-| Notes | Finalize endpoint structure |
+| Categories | Finalized CRUD and assignment endpoints |
+| Collections | Finalized CRUD and assignment endpoints |
+| Notes | Finalized nested create/list and shallow update/delete endpoints |
 | Search | Define search parameters and indexing strategy |
-| Rediscovery | Define feed and history endpoints |
+| Rediscovery | Finalized Phase 1 feed and interaction history contract (`openapi.yaml`) |
 | ZIP import | Define upload, processing, progress, and retry APIs |
-| Notifications | Define device registration and notification endpoints |
+| Notifications | Preferences contract finalized; device registration and BullMQ push dispatch pending |
 | Account deletion | Verify all cascade behavior and transactional requirements |
 | Error handling | Consider standardizing validation response structures |
 

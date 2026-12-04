@@ -46,7 +46,10 @@ export function errorMiddleware(
         return;
     }
 
-    if (error.message === "Invalid Instagram Reel URL") {
+    if (
+        error.message === "Invalid Instagram Reel URL" ||
+        error.message === "customSchedule is required when frequency is CUSTOM"
+    ) {
         res.status(400).json({
             message: error.message,
         });

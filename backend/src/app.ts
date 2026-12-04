@@ -8,6 +8,7 @@ import reelRoutes from "./modules/reels/reels.routes.js";
 import categoryRoutes from "./modules/categories/categories.routes.js";
 import collectionRoutes from "./modules/collections/collections.routes.js";
 import noteRoutes from "./modules/notes/notes.routes.js";
+import preferenceRoutes from "./modules/preferences/preferences.routes.js";
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.use("/api/v1/reels", reelRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/collections", collectionRoutes);
 app.use("/api/v1/notes", noteRoutes);
+app.use("/api/v1/preferences", preferenceRoutes);
 
 app.use(errorMiddleware);
 

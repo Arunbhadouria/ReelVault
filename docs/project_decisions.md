@@ -1113,14 +1113,23 @@ These principles apply throughout ReelVault development:
     - Top-level shallow routes: `PATCH /api/v1/notes/:noteId` (200 OK), `DELETE /api/v1/notes/:noteId` (204 No Content).
   - Mounted in `reels.routes.ts` and `app.ts` under `/api/v1/notes`.
 
+- Complete User Preferences Module (`/api/v1/preferences`):
+  - Validation with Zod for `rediscoveryEnabled`, `frequency` (`DAILY`, `WEEKLY`, `CUSTOM`), `notificationsEnabled`, and `customSchedule` (`preferredHourUtc` 0–23, unique `daysOfWeek` 0–6).
+  - Repository layer using race-free `upsert` (`getOrCreateUserPreferences`) for lazy initialization and `Prisma.JsonNull` handling for nullable `JsonB` schedule fields.
+  - Service layer enforcing cross-field invariants (`CUSTOM` frequency requires a non-null `customSchedule`).
+  - Controller & Routes (`GET /api/v1/preferences`, `PATCH /api/v1/preferences`) mounted in `app.ts`.
+
 ## Currently Working On
 
-- Verification & Postman Testing of the Notes Module.
+- **Phase 1: Rediscovery Engine & User Preferences (`/api/v1/preferences`, `/api/v1/rediscovery`)**:
+  - Step 1 (Completed): Authored OpenAPI 3.1.0 endpoints & schemas (`docs/api/openapi.yaml`) and API design decisions (`docs/api/API-decisions.md`).
+  - Step 2 (Completed): User Preferences Module (`GET /api/v1/preferences`, `PATCH /api/v1/preferences`).
+  - Step 3 (Next): Implement Rediscovery Engine Module (`rediscovery.validation.ts`, `rediscovery.types.ts`, `rediscovery.repository.ts`, `rediscovery.service.ts`, `rediscovery.controller.ts`, `rediscovery.routes.ts`).
+  - Step 4: Mount in `app.ts`, verify TypeScript compilation, and test in Postman.
 
 ## Immediate Next Task
 
-- Test Notes endpoints in Postman.
-- Plan the Background Job Processing / Ingestion & Rediscovery Engine (BullMQ + Redis setup).
+Test User Preferences endpoints in Postman (optional now or with Rediscovery), then proceed to Step 3: Implement the **Rediscovery Engine** (`GET /api/v1/rediscovery/feed` and `POST /api/v1/rediscovery/:reelId/interact`).
 
 ---
 
