@@ -6,6 +6,7 @@ import {
   updateReelByIdAndUserId,
   deleteReelByIdAndUserId,
 } from "./reels.repository.js";
+import { fetchInstagramPreviewMetadata } from "./reels.metadata.js";
 import { normalizeInstagramUrl } from "./reels.validation.js";
 import type {
   CreateReelInput,
@@ -48,14 +49,28 @@ export async function saveReel(
     };
   }
 
-  // 2. Insert new record
+  // 2. Best-effort metadata preview fetch (never blocks saving on failure/timeout)
+  let resolvedCaption = input.caption;
+  let resolvedThumbnailUrl = input.thumbnailUrl;
+
+  if (!resolvedThumbnailUrl || !resolvedCaption) {
+    const preview = await fetchInstagramPreviewMetadata(normalizedUrl);
+    if (!resolvedThumbnailUrl && preview.thumbnailUrl) {
+      resolvedThumbnailUrl = preview.thumbnailUrl;
+    }
+    if (!resolvedCaption && preview.caption) {
+      resolvedCaption = preview.caption;
+    }
+  }
+
+  // 3. Insert new record
   try {
     const newReel = await createReel({
       userId,
       url: input.url,
       normalizedUrl,
-      caption: input.caption,
-      thumbnailUrl: input.thumbnailUrl,
+      caption: resolvedCaption,
+      thumbnailUrl: resolvedThumbnailUrl,
     });
 
     return {

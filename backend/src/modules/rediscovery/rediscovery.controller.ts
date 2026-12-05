@@ -38,7 +38,8 @@ export async function getRediscoveryFeedHandler(
       return;
     }
 
-    const result = await getRediscoveryFeed(userId, queryValidation.data.limit);
+    const { limit, page, mode } = queryValidation.data;
+    const result = await getRediscoveryFeed(userId, limit, { page, mode });
 
     res.status(200).json(result);
   } catch (error) {

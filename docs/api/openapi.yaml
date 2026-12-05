@@ -1114,12 +1114,32 @@ paths:
         - name: limit
           in: query
           required: false
-          description: Maximum number of rediscovery candidates to return (1 - 20)
+          description: Maximum number of rediscovery candidates to return (1 - 50)
           schema:
             type: integer
             minimum: 1
-            maximum: 20
+            maximum: 50
             default: 5
+        - name: page
+          in: query
+          required: false
+          description: Page number for paginated rediscovery feeds (1-indexed)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: mode
+          in: query
+          required: false
+          description: |
+            `strict` excludes cooldown and completed Reels (used for push alerts).
+            `infinite` appends cooldown and completed Reels at lower priority tiers for endless browsing.
+          schema:
+            type: string
+            enum:
+              - strict
+              - infinite
+            default: strict
       responses:
         "200":
           description: Rediscovery feed retrieved successfully
@@ -1596,6 +1616,26 @@ components:
         updatedAt:
           type: string
           format: date-time
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReelTagSummary"
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReelTagSummary"
+
+    ReelTagSummary:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
 
     SingleReelResponse:
       type: object
@@ -1980,6 +2020,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RediscoveryFeedItem"
+        pagination:
+          $ref: "#/components/schemas/PaginationMeta"
 
     RediscoveryInteractRequest:
       type: object

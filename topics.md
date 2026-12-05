@@ -54,6 +54,7 @@ A curated index of all core technical concepts, architectural patterns, and engi
 - Instagram Shortcode Extraction (`/reel/`, `/reels/`, `/p/`)
 - Stripping Tracking Parameters (`utm_*`, `igsh`, query fragments)
 - Idempotent Deduplication at Database Ingestion
+- Best-Effort OpenGraph / Embed Metadata Extraction (Fail-Open Timeouts & HTML Entity Decoding)
 - ZIP File Stream Processing (Instagram Export Ingestion)
 
 ### 6. Node.js & TypeScript Mastery
@@ -91,8 +92,10 @@ A curated index of all core technical concepts, architectural patterns, and engi
 - Android Material Design 3 Conventions (System Back Gesture, Edge-to-Edge Safe Areas, `48×48dp` Touch Targets)
 - OLED Dark-First Color Roles & Tonal Surface Elevation (`#030303` / `#161616`)
 - Secure Credential Storage (`expo-secure-store` vs. `AsyncStorage`)
-- API Client Auth Interceptor & Automatic `401` Refresh-Token Rotation
+- API Client Auth Interceptor & Automatic `401` Refresh-Token Rotation (Single-Flight Lock)
 - Native Stack & Bottom Tab Navigation (`@react-navigation`)
 - Virtualized Lists (`FlatList` / `FlashList`) & Scroll Performance
+- Full-Screen Vertical Paging (`onLayout` Viewport Measurement & `snapToInterval`)
+- WebView Media Embeds & Viewability Lifecycle Management (`onViewableItemsChanged` + `useIsFocused`)
 - Android Share Intent (`Share ➔ ReelVault` from Instagram)
 - Deep Linking & Push Notification Handling on Android (`expo-notifications`)

@@ -9,6 +9,7 @@ import {
 } from "./rediscovery.repository.js";
 import type {
   RediscoveryFeedItem,
+  RediscoveryFeedMode,
   RediscoveryFeedResult,
   RediscoveryHistoryRecord,
   RediscoveryInteractInput,
@@ -66,18 +67,31 @@ function scoreCandidate(
   return { score, reason };
 }
 
+export interface RediscoveryFeedOptions {
+  page?: number;
+  mode?: RediscoveryFeedMode;
+}
+
 /**
  * Computes the user's personalized rediscovery feed using deterministic
  * status weights, age prioritization, and interaction cooldowns.
+ *
+ * - `strict` mode (default): excludes cooldown and COMPLETED reels (used for push alerts).
+ * - `infinite` mode: returns Tier 1 (fresh priority) -> Tier 2 (cooldown) -> Tier 3 (completed),
+ *   paginated across all non-archived Reels.
  *
  * Pure read: does not mutate RediscoveryHistory.
  */
 export async function getRediscoveryFeed(
   userId: string,
   limit: number,
+  options: RediscoveryFeedOptions = {},
 ): Promise<RediscoveryFeedResult> {
+  const page = options.page ?? 1;
+  const mode = options.mode ?? "strict";
+
   const preferences = await getOrCreateUserPreferences(userId);
-  if (!preferences.rediscoveryEnabled) {
+  if (!preferences.rediscoveryEnabled && mode === "strict") {
     return {
       enabled: false,
       reels: [],
@@ -86,9 +100,10 @@ export async function getRediscoveryFeed(
 
   const nowMs = Date.now();
   const lookbackDate = new Date(nowMs - HISTORY_LOOKBACK_DAYS * MS_PER_DAY);
+  const includeCompleted = mode === "infinite";
 
   const [eligibleReels, recentHistory] = await Promise.all([
-    findEligibleReelsForRediscovery(userId),
+    findEligibleReelsForRediscovery(userId, includeCompleted),
     findRecentRediscoveryHistory(userId, lookbackDate),
   ]);
 
@@ -108,28 +123,71 @@ export async function getRediscoveryFeed(
     }
   }
 
-  const scoredItems: RediscoveryFeedItem[] = [];
+  const tierFresh: RediscoveryFeedItem[] = [];
+  const tierCooldown: RediscoveryFeedItem[] = [];
+  const tierCompleted: RediscoveryFeedItem[] = [];
 
   for (const reel of eligibleReels) {
-    if (isInCooldown(latestByReelId.get(reel.id), nowMs)) {
+    if (reel.status === "COMPLETED") {
+      tierCompleted.push({
+        reel,
+        score: 0,
+        reason: "Completed Reel",
+      });
       continue;
     }
 
     const dismissalCount = dismissalsByReelId.get(reel.id) ?? 0;
     const { score, reason } = scoreCandidate(reel, dismissalCount, nowMs);
-    scoredItems.push({ reel, score, reason });
+
+    if (isInCooldown(latestByReelId.get(reel.id), nowMs)) {
+      if (mode === "infinite") {
+        tierCooldown.push({
+          reel,
+          score,
+          reason: `${reason} · Recently shown`,
+        });
+      }
+      continue;
+    }
+
+    tierFresh.push({ reel, score, reason });
   }
 
-  scoredItems.sort((a, b) => {
+  const byScoreDesc = (a: RediscoveryFeedItem, b: RediscoveryFeedItem) => {
     if (b.score !== a.score) {
       return b.score - a.score;
     }
     return a.reel.savedAt.getTime() - b.reel.savedAt.getTime();
-  });
+  };
+
+  tierFresh.sort(byScoreDesc);
+  tierCooldown.sort(byScoreDesc);
+  tierCompleted.sort(
+    (a, b) => b.reel.savedAt.getTime() - a.reel.savedAt.getTime(),
+  );
+
+  const combined =
+    mode === "infinite"
+      ? [...tierFresh, ...tierCooldown, ...tierCompleted]
+      : tierFresh;
+
+  const totalItems = combined.length;
+  const totalPages = Math.ceil(totalItems / limit) || 1;
+  const start = (page - 1) * limit;
+  const paged = combined.slice(start, start + limit);
 
   return {
-    enabled: true,
-    reels: scoredItems.slice(0, limit),
+    enabled: preferences.rediscoveryEnabled,
+    reels: paged,
+    pagination: {
+      page,
+      limit,
+      totalItems,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
   };
 }
 

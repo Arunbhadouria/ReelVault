@@ -7,21 +7,25 @@ import type { CustomSchedule } from "../preferences/preferences.types.js";
 import type { ReelRecord } from "../reels/reels.types.js";
 import type { RediscoveryHistoryRecord } from "./rediscovery.types.js";
 
-const CANDIDATE_POOL_LIMIT = 250;
+const CANDIDATE_POOL_LIMIT = 500;
 
 /**
  * Fetches candidate Reels owned by the user that are eligible for rediscovery.
- * Excludes ARCHIVED, COMPLETED, and UNAVAILABLE items.
+ * Excludes ARCHIVED and UNAVAILABLE items. Includes COMPLETED items when
+ * `includeCompleted` is true (used by infinite Feed mode).
  * Backed by @@index([userId, status, savedAt]).
  */
 export async function findEligibleReelsForRediscovery(
   userId: string,
+  includeCompleted = false,
 ): Promise<ReelRecord[]> {
-  return prisma.reel.findMany({
+  const rows = await prisma.reel.findMany({
     where: {
       userId,
       status: {
-        in: ["TO_WATCH", "WATCHED"],
+        in: includeCompleted
+          ? ["TO_WATCH", "WATCHED", "COMPLETED"]
+          : ["TO_WATCH", "WATCHED"],
       },
       availabilityStatus: {
         not: "UNAVAILABLE",
@@ -31,7 +35,31 @@ export async function findEligibleReelsForRediscovery(
       savedAt: "asc",
     },
     take: CANDIDATE_POOL_LIMIT,
+    include: {
+      categories: {
+        select: {
+          category: {
+            select: { id: true, name: true },
+          },
+        },
+      },
+    },
   });
+
+  return rows.map((row) => ({
+    id: row.id,
+    userId: row.userId,
+    url: row.url,
+    normalizedUrl: row.normalizedUrl,
+    caption: row.caption,
+    thumbnailUrl: row.thumbnailUrl,
+    status: row.status,
+    availabilityStatus: row.availabilityStatus,
+    savedAt: row.savedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    categories: row.categories.map((entry) => entry.category),
+  }));
 }
 
 /**

@@ -76,6 +76,14 @@ Uses Android's system `Roboto` font stack with dynamic scaling preserved:
 
 ---
 
+## Layout Highlights (YouTube Music–Inspired)
+
+- **Home Top Glow & Filter Strip:** Soft multi-stop `LinearGradient` ambient glow behind the `ReelVault` top bar and squarer (`8dp` radius) translucent filter chips (`rgba(255,255,255,0.09)`), fading smoothly into `#030303`.
+- **"Watch Again" 3×2 Poster Grid:** Up to 6 Rediscovery candidates laid out in 3 responsive square columns with centered circular white Play overlays (`showPlayBadge`), making multiple forgotten Reels visible above the fold without scrolling.
+- **"Recently Saved" + `More`:** Scannable compact rows below with a `"More"` shortcut pill jumping straight to `Library`.
+
+---
+
 ## Spacing, Touch Targets & Android Rules
 
 - **Base Grid:** `4dp` unit (`8dp`, `12dp`, `16dp`, `24dp`). Screen horizontal padding: `16dp`.

@@ -49,6 +49,7 @@ export async function createReel(data: {
 
 /**
  * Retrieves a single Reel by its primary key ID, strictly enforcing user ownership.
+ * Includes assigned Category and Collection summaries for detail views.
  *
  * Backed by composite unique index: @@unique([id, userId])
  */
@@ -56,14 +57,50 @@ export async function findReelByIdAndUserId(
   id: string,
   userId: string,
 ): Promise<ReelRecord | null> {
-  return prisma.reel.findUnique({
+  const row = await prisma.reel.findUnique({
     where: {
       id_userId: {
         id,
         userId,
       },
     },
+    include: {
+      categories: {
+        select: {
+          category: {
+            select: { id: true, name: true },
+          },
+        },
+      },
+      collections: {
+        select: {
+          collection: {
+            select: { id: true, name: true },
+          },
+        },
+      },
+    },
   });
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    url: row.url,
+    normalizedUrl: row.normalizedUrl,
+    caption: row.caption,
+    thumbnailUrl: row.thumbnailUrl,
+    status: row.status,
+    availabilityStatus: row.availabilityStatus,
+    savedAt: row.savedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    categories: row.categories.map((entry) => entry.category),
+    collections: row.collections.map((entry) => entry.collection),
+  };
 }
 
 /**
@@ -104,7 +141,7 @@ export async function findReelsPaginated(
     };
   }
 
-  const [totalItems, items] = await prisma.$transaction([
+  const [totalItems, rows] = await prisma.$transaction([
     prisma.reel.count({ where }),
     prisma.reel.findMany({
       where,
@@ -113,8 +150,32 @@ export async function findReelsPaginated(
       orderBy: {
         [sortBy]: order,
       },
+      include: {
+        categories: {
+          select: {
+            category: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
     }),
   ]);
+
+  const items: ReelRecord[] = rows.map((row) => ({
+    id: row.id,
+    userId: row.userId,
+    url: row.url,
+    normalizedUrl: row.normalizedUrl,
+    caption: row.caption,
+    thumbnailUrl: row.thumbnailUrl,
+    status: row.status,
+    availabilityStatus: row.availabilityStatus,
+    savedAt: row.savedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    categories: row.categories.map((entry) => entry.category),
+  }));
 
   const totalPages = Math.ceil(totalItems / limit) || 1;
 
