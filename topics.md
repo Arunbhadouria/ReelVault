@@ -72,9 +72,27 @@ A curated index of all core technical concepts, architectural patterns, and engi
 - Asynchronous Job Lifecycle: Queued, Active, Completed, Failed
 - Exponential Backoff & Retry Strategies
 - Decoupling Heavy Ingestion from HTTP Request-Response Lifecycles
+- Cron / Job Schedulers (`upsertJobScheduler`) & Fan-Out Workers
+- Job Deduplication via Deterministic `jobId` Keys
+- Push Notification Dispatch (Expo Push API / FCM) & Stale Token Pruning (`DeviceNotRegistered`)
+- Graceful Shutdown (`SIGINT` / `SIGTERM` Draining Active Jobs)
 
 ### 8. Testing & Quality Assurance
 - Automated Integration Testing with Vitest
 - End-to-End API Testing with Postman
 - Test Database Isolation & Teardown
 - Testing Edge Cases: Ghost Tokens, Concurrent Duplicates, Cross-Tenant Access
+
+### 9. Mobile Engineering (React Native & Expo — Android-First)
+- Expo Managed Workflow vs. Bare React Native
+- Expo Go vs. Custom Development Builds & Preview APKs (EAS Build)
+- TypeScript Mobile Architecture & Feature-Based Folder Structure
+- Design System Architecture (`PRODUCT.md`, `DESIGN.md`, and Centralized Theme Tokens)
+- Android Material Design 3 Conventions (System Back Gesture, Edge-to-Edge Safe Areas, `48×48dp` Touch Targets)
+- OLED Dark-First Color Roles & Tonal Surface Elevation (`#030303` / `#161616`)
+- Secure Credential Storage (`expo-secure-store` vs. `AsyncStorage`)
+- API Client Auth Interceptor & Automatic `401` Refresh-Token Rotation
+- Native Stack & Bottom Tab Navigation (`@react-navigation`)
+- Virtualized Lists (`FlatList` / `FlashList`) & Scroll Performance
+- Android Share Intent (`Share ➔ ReelVault` from Instagram)
+- Deep Linking & Push Notification Handling on Android (`expo-notifications`)

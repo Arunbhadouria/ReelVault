@@ -1021,6 +1021,8 @@ After authentication:
 18. Mobile application integration.
 19. Testing, documentation, and deployment.
 
+> **V2 AI Engineering Roadmap:** Planned post-V1 upgrades — including `pgvector` semantic/hybrid search, asynchronous BullMQ embedding pipelines, "Ask Your Vault" RAG chat, and AI auto-categorization — are documented separately in [`docs/v2_future_decisions.md`](./v2_future_decisions.md).
+
 ---
 
 # 13. DEVELOPMENT PRINCIPLES
@@ -1140,12 +1142,21 @@ These principles apply throughout ReelVault development:
 
 ## Currently Working On
 
-- Verification of Redis + BullMQ Rediscovery Worker & next feature planning.
+- **Mobile Application Development (Android-First Beta MVP — `mobile/`)**:
+  - Deferred V1 keyword search (`?q=...`) and V2 AI/RAG features (`docs/v2_future_decisions.md`) to focus on shipping an Android beta app for real user testing and Google Form feedback.
+  - Design Init & System (Completed): Created `PRODUCT.md` and `DESIGN.md` defining YouTube Music–inspired OLED dark tokens (`#030303` / `#141414`), category-colored fallback Reel tiles, Android `48×48dp` touch targets, and Material Design 3 rules.
+  - Step 1 (Completed): Scaffolded Expo SDK 58 + React Native 0.88 + TypeScript app in `mobile/` using `blank-typescript`.
+  - Step 2 (Completed): Updated `app.json` (ReelVault name, `reelvault` URI scheme, `com.reelvault.app` Android package, OLED dark background `#030303`, predictive back gesture enabled), created centralized `mobile/src/theme/tokens.ts` (YouTube Music–inspired OLED dark palette, `48dp` touch target rule, deterministic category tile palette), and updated `mobile/App.tsx` with a starter theme preview.
+  - Step 3 (Next): Install `expo-secure-store`, `@expo/vector-icons`, `react-native-safe-area-context` + implement secure token storage & API client with automatic JWT refresh rotation (`mobile/src/services/`).
+  - Step 4: Auth screens (Login / Register) & Auth context/store.
+  - Step 5: Navigation (`@react-navigation`) + Bottom tabs + Home (Rediscovery) + Library + Paste URL save flow.
+  - Step 6: Reel detail screen (status, categories, collections, private notes).
+  - Step 7: Collections & Settings (preferences & push token registration).
+  - Step 8: EAS preview `.apk` build + Android Share Intent (`Share ➔ ReelVault`) for beta testing with friends.
 
 ## Immediate Next Task
 
-- Verify server startup with Docker Redis (`npm run dev`).
-- Implement **Search & Filtering enhancements** (`GET /api/v1/reels?q=...` across captions and private notes) OR **Bulk Instagram ZIP Import** (`/api/v1/imports`).
+Preview the Step 2 YouTube Music–inspired dark starter screen on Expo Go (`npx expo start` in `mobile/`), then proceed to Step 3: Secure Token Storage & API Client (`expo-secure-store` + automatic token refresh).
 
 ---
 

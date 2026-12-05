@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "ReelVault",
+    "slug": "reelvault",
+    "scheme": "reelvault",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#030303",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.reelvault.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#030303",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
