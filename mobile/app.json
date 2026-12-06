@@ -25,7 +25,30 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#FF2E54",
+          "defaultChannel": "reelvault-reminders"
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": [
+            "text/*"
+          ],
+          "disableIOS": true
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d8c8e4b3-9901-4c6f-a6a4-423e5e6da537"
+      }
+    },
+    "owner": "arax_kurosaki"
   }
 }

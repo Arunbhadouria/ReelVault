@@ -34,25 +34,25 @@ Unlike Instagram's native Saved folder (flat grid, no private notes, no status t
 
 - **Included in V1 Beta:**
   - Email/password Registration & Login (`POST /api/v1/auth/*`) with secure on-device token persistence (`expo-secure-store`).
-  - Rediscovery Home feed (`GET /api/v1/rediscovery/feed`) and explicit interaction logging (`OPENED`, `COMPLETED`, `DISMISSED`).
-  - Saved Reels Library (`GET /api/v1/reels`) with Category, Collection, and Status filtering + Paste-URL saving (`POST /api/v1/reels`).
+  - Rediscovery Home screen (`Watch again` 3×2 grid + `Recently saved`) and dedicated vertical in-app `Feed` tab (`GET /api/v1/rediscovery/feed?mode=infinite`) with explicit interaction logging (`OPENED`, `COMPLETED`, `DISMISSED`).
+  - Saved Reels Library (`GET /api/v1/reels`) with Category and Status filtering + all-in-one Save Reel modal (URL, caption, suggested/custom Categories, Collections, and initial Note).
   - Reel Detail view with Status updates, Category/Collection tagging, private Notes (`GET/POST /reels/:id/notes`, `PATCH/DELETE /notes/:id`), and "Open in Instagram".
   - Collections management (`GET/POST/PATCH/DELETE /collections`).
   - User Preferences & Android Push Notification device registration (`/api/v1/preferences`, `/api/v1/devices`).
   - Android Share Intent integration in preview/EAS builds.
 - **Deferred (Not in Initial Beta):**
   - Full-text keyword search (`?q=`), bulk Instagram ZIP import (`/imports`), and V2 AI/RAG semantic search (`docs/v2_future_decisions.md`).
-- **Media Constraint:** Many saved Reels initially have `thumbnailUrl: null` because Instagram URLs are not scraped server-side. Missing thumbnails render cleanly using a **category-colored tile + Reel icon** fallback rather than broken image placeholders.
+- **Media Constraint:** Public Reels attempt a lightweight 2.5s OpenGraph/embed preview fetch (`thumbnailUrl` + fallback `caption`) on save without scraping private APIs. When Instagram blocks previews, a Reel is private, or CDN URLs expire, `ReelTile` renders cleanly using a **category-colored tile + Reel icon** fallback rather than broken image placeholders.
 
 ## Brand Commitments
 
-- **Visual Direction Reference:** Inspired by **YouTube Music** on Android (dark OLED surfaces, crisp high-contrast typography, horizontal pill filter bar, scannable media rows, and bold "Quick Picks" rediscovery cards), adapted to Material Design 3 conventions.
+- **Visual Direction Reference:** Inspired by **YouTube Music** on Android (dark OLED surfaces, ambient header glow, crisp high-contrast typography, 3×2 "Watch Again" poster grid, scannable media rows), adapted to Material Design 3 conventions.
 
 ## Evidence on Hand
 
 - Full backend REST API and OpenAPI 3.1.0 specification (`docs/api/openapi.yaml`).
 - Architecture and API decision logs (`docs/project_decisions.md`, `docs/api/API-decisions.md`).
-- No mobile source code or rendered app screenshots exist yet (`mobile/` has not been scaffolded).
+- Working Android-first Expo TypeScript MVP in `mobile/` (`Home`, `Feed`, `Library`, `Collections`, `Settings`, `ReelDetail`, `CollectionDetail`, Auth).
 
 ## Product Principles
 

@@ -49,12 +49,16 @@ interface SaveReelModalProps {
   visible: boolean;
   onClose: () => void;
   onSaved: (reel: ReelRecord) => void;
+  initialUrl?: string;
+  initialCaption?: string;
 }
 
 export function SaveReelModal({
   visible,
   onClose,
   onSaved,
+  initialUrl,
+  initialCaption,
 }: SaveReelModalProps) {
   const [url, setUrl] = useState("");
   const [caption, setCaption] = useState("");
@@ -95,8 +99,15 @@ export function SaveReelModal({
   useEffect(() => {
     if (visible) {
       void loadTagOptions();
+      if (initialUrl) {
+        setUrl(initialUrl);
+        setErrorMessage(null);
+      }
+      if (initialCaption) {
+        setCaption(initialCaption);
+      }
     }
-  }, [visible, loadTagOptions]);
+  }, [visible, loadTagOptions, initialUrl, initialCaption]);
 
   function resetForm() {
     setUrl("");

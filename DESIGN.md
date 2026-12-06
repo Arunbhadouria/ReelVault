@@ -78,9 +78,10 @@ Uses Android's system `Roboto` font stack with dynamic scaling preserved:
 
 ## Layout Highlights (YouTube Music–Inspired)
 
-- **Home Top Glow & Filter Strip:** Soft multi-stop `LinearGradient` ambient glow behind the `ReelVault` top bar and squarer (`8dp` radius) translucent filter chips (`rgba(255,255,255,0.09)`), fading smoothly into `#030303`.
-- **"Watch Again" 3×2 Poster Grid:** Up to 6 Rediscovery candidates laid out in 3 responsive square columns with centered circular white Play overlays (`showPlayBadge`), making multiple forgotten Reels visible above the fold without scrolling.
-- **"Recently Saved" + `More`:** Scannable compact rows below with a `"More"` shortcut pill jumping straight to `Library`.
+- **Shared Ambient Top Glow:** Soft multi-stop `LinearGradient` (`AmbientHeaderGlow`) behind the top of every screen, fading smoothly into `#030303`.
+- **Home Screen (`Watch Again` + `Recently Saved`):** Clean brand bar (`ReelVault` + `+`) above a 3×2 responsive square poster grid (`showPlayBadge` centered white Play overlays) showing up to 6 priority-ordered Reels, followed by compact "Recently Saved" rows and a `"More"` shortcut pill to `Library`.
+- **Library Glassy Rectangle Filters:** Squarer (`8dp` radius) translucent filter chips (`rgba(255,255,255,0.09)` with `hitSlop` preserving `48dp` targets) for Status and Categories.
+- **In-App Vertical `Feed`:** Full-screen snapping `FlatList` playing official Instagram `/embed/` players isolated on `#030303` dark via WebView script injection (`FeedReelCard`), with floating Done / Notes / Skip / Insta actions.
 
 ---
 
@@ -89,8 +90,8 @@ Uses Android's system `Roboto` font stack with dynamic scaling preserved:
 - **Base Grid:** `4dp` unit (`8dp`, `12dp`, `16dp`, `24dp`). Screen horizontal padding: `16dp`.
 - **Minimum Touch Target:** `48×48dp` on every interactive button, row action (`⋮`), chip, and back control, with ≥ `8dp` separation.
 - **Navigation Topology:**
-  - **4 Bottom Tabs:** `Home` (Rediscovery Picks + Recently Saved) · `Library` (All Reels + Filters + Save FAB) · `Collections` (2-column grid) · `Settings` (Rediscovery schedule, Push Notifications, Account).
-  - **Stack Routes Above Tabs:** `ReelDetail` (honors Android System Back gesture).
+  - **5 Bottom Tabs (`10sp` labels):** `Home` (Watch Again 3×2 + Recently Saved) · `Feed` (Infinite priority vertical embed player) · `Library` (All Reels + Filters + Save FAB) · `Collections` (2-column grid) · `Settings` (Rediscovery schedule, Push Notifications, Account).
+  - **Stack Routes Above Tabs:** `ReelDetail`, `CollectionDetail` (honor Android System Back gesture).
   - **Auth Stack (Unauthenticated):** `Login`, `Register`.
 - **List Virtualization:** Use `FlatList` (with `keyExtractor` on `reel.id` and memoized row components) for every scrollable Reel list—never `ScrollView` with `.map()`.
 - **Feedback & States:** Always design explicit loading, empty (with CTA), and error-retry states; use non-blocking feedback banners/snackbars for mutations.

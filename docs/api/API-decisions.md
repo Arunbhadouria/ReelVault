@@ -530,7 +530,9 @@ Detailed search parameters and response formats remain to be finalized.
 **Decision:** Separate feed retrieval (`GET /rediscovery/feed`) from interaction logging (`POST /rediscovery/{reelId}/interact`).
 
 - **Pure Idempotent Read**: `GET /rediscovery/feed` never mutates `RediscoveryHistory`. Recording impressions during `GET` would cause repeated client fetches or retries to deplete the feed unexpectedly.
-- **Rule-Based Deterministic Scoring**: Eligible reels (`TO_WATCH`, `WATCHED`; excluding `ARCHIVED` and `COMPLETED`) are filtered by interaction cooldown windows (`OPENED`: 30 days, `DISMISSED`: 7 days, `SKIPPED`: 3 days, push impression: 14 days) and ranked by status weight + age boost - dismissal penalties.
+- **Two Feed Modes (`mode=strict | infinite`, `page`, `limit: 1–50`)**:
+  - `strict` (default, used by background push notification workers): includes only `TO_WATCH`/`WATCHED` Reels outside cooldown windows (`OPENED`: 30d, `DISMISSED`: 7d, `SKIPPED`: 3d, push impression: 14d).
+  - `infinite` (used by Mobile Home "Watch Again" and vertical `Feed` tab): returns Tier 1 (fresh priority) ➔ Tier 2 (cooldown Reels) ➔ Tier 3 (`COMPLETED` Reels), paginated cleanly while still excluding `ARCHIVED` and `UNAVAILABLE` items.
 - **Explicit Interaction Endpoint**: `POST /rediscovery/{reelId}/interact` logs `OPENED`, `COMPLETED`, `SKIPPED`, or `DISMISSED` in `RediscoveryHistory`. Recording `COMPLETED` atomically updates the parent Reel's `status` to `COMPLETED` in a database transaction.
 
 ---
@@ -704,7 +706,7 @@ The following items require further design or confirmation.
 |---|---|
 | Reel library | Confirm default sort order and pagination limits |
 | Reel URL | Final URL normalization and supported URL formats |
-| Reel metadata | Define metadata enrichment workflow |
+| Reel metadata | Best-effort 2.5s OpenGraph/embed preview extraction on `POST /reels` (`reels.metadata.ts`); tag summaries included on `GET /reels` and `GET /reels/:reelId` |
 | Categories | Finalized CRUD and assignment endpoints |
 | Collections | Finalized CRUD and assignment endpoints |
 | Notes | Finalized nested create/list and shallow update/delete endpoints |

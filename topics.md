@@ -98,4 +98,5 @@ A curated index of all core technical concepts, architectural patterns, and engi
 - Full-Screen Vertical Paging (`onLayout` Viewport Measurement & `snapToInterval`)
 - WebView Media Embeds & Viewability Lifecycle Management (`onViewableItemsChanged` + `useIsFocused`)
 - Android Share Intent (`Share ➔ ReelVault` from Instagram)
-- Deep Linking & Push Notification Handling on Android (`expo-notifications`)
+- Deep Linking & Push Notification Handling on Android (`expo-notifications` + `createNavigationContainerRef`)
+- Local Offline-Capable Reminders (`expo-notifications` Date Triggers, Android Channels & `@react-native-community/datetimepicker`)

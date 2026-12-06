@@ -19,6 +19,7 @@ import {
 import { AmbientHeaderGlow } from "../components/AmbientHeaderGlow";
 import { NotesSection } from "../components/NotesSection";
 import { ReelTile } from "../components/ReelTile";
+import { ReminderSection } from "../components/ReminderSection";
 import { TagSelectorSection } from "../components/TagSelectorSection";
 import {
   assignCollectionToReel,
@@ -43,6 +44,7 @@ import {
 } from "../features/reels/reels.service";
 import type { RootStackParamList } from "../navigation/types";
 import { ApiError } from "../services/apiClient";
+import { cancelReelReminderAsync } from "../services/notifications.service";
 import {
   colors,
   radii,
@@ -317,7 +319,10 @@ export function ReelDetailScreen() {
           style: "destructive",
           onPress: () => {
             void deleteReel(reelId)
-              .then(() => navigation.goBack())
+              .then(() => {
+                void cancelReelReminderAsync(reelId);
+                navigation.goBack();
+              })
               .catch((error: unknown) => {
                 setErrorBanner(
                   error instanceof ApiError
@@ -490,6 +495,8 @@ export function ReelDetailScreen() {
           onToggle={handleToggleCollection}
           onCreate={handleCreateCollection}
         />
+
+        <ReminderSection reel={reel} />
 
         <NotesSection
           notes={notes}

@@ -19,6 +19,7 @@ import {
   type UserPreferenceRecord,
 } from "../features/preferences/preferences.service";
 import { ApiError } from "../services/apiClient";
+import { registerDevicePushTokenAsync } from "../services/notifications.service";
 import { useAuth } from "../store/AuthContext";
 import { colors, radii, spacing, touchTarget, typography } from "../theme/tokens";
 
@@ -48,6 +49,9 @@ export function SettingsScreen() {
   const [pref, setPref] = useState<UserPreferenceRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pushStatusMessage, setPushStatusMessage] = useState<string | null>(
+    null,
+  );
 
   const loadPreferences = useCallback(async () => {
     setErrorMessage(null);
@@ -88,6 +92,15 @@ export function SettingsScreen() {
           : "Failed to save preference change.",
       );
     }
+  }
+
+  async function handleTogglePushNotifications(value: boolean) {
+    setPushStatusMessage(null);
+    await applyUpdate({ notificationsEnabled: value });
+    if (!value) return;
+
+    const result = await registerDevicePushTokenAsync();
+    setPushStatusMessage(result.message);
   }
 
   function handleSelectFrequency(freq: RediscoveryFrequency) {
@@ -181,13 +194,14 @@ export function SettingsScreen() {
               <View style={styles.switchInfo}>
                 <Text style={styles.rowTitle}>Push Notifications</Text>
                 <Text style={styles.rowSubtitle}>
-                  Device token sync activates in the Step 8 Android APK build
+                  {pushStatusMessage ??
+                    "Sync this phone for Rediscovery push alerts"}
                 </Text>
               </View>
               <Switch
                 value={pref.notificationsEnabled}
                 onValueChange={(value) =>
-                  void applyUpdate({ notificationsEnabled: value })
+                  void handleTogglePushNotifications(value)
                 }
                 trackColor={{
                   false: colors.bgSurface,
