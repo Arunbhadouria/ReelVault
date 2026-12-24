@@ -1,0 +1,6 @@
+# Local test: leave API_DOMAIN=:80 (serves http://localhost/health)
+# Production VPS: set API_DOMAIN=api.yourdomain.com (Caddy auto-provisions Let's Encrypt HTTPS)
+{$API_DOMAIN::80} {
+	encode gzip
+	reverse_proxy api:5000
+}

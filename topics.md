@@ -100,3 +100,12 @@ A curated index of all core technical concepts, architectural patterns, and engi
 - Android Share Intent (`Share ➔ ReelVault` from Instagram)
 - Deep Linking & Push Notification Handling on Android (`expo-notifications` + `createNavigationContainerRef`)
 - Local Offline-Capable Reminders (`expo-notifications` Date Triggers, Android Channels & `@react-native-community/datetimepicker`)
+
+---
+
+### 10. DevOps & Self-Hosted Infrastructure
+- Multi-Stage Dockerfiles (`deps` -> `builder` -> `migrator` -> minimal non-root `runner`)
+- Docker Compose Production Networking & Service Healthcheck Ordering (`service_healthy`, `service_completed_successfully`)
+- Reverse Proxy & Automatic TLS/HTTPS Certificates (Caddy + Let's Encrypt)
+- Linux VPS Hardening (`ufw` Firewall, SSH Keys & Least-Privilege `deploy` User)
+- Database Migration Safety (`prisma migrate deploy`) & Automated Nightly Backups (`pg_dump` Cron)
