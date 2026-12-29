@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -10,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -51,6 +52,8 @@ export function LibraryScreen() {
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(
     STATUS_FILTERS[0]!,
   );
+  const [searchText, setSearchText] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
@@ -70,11 +73,20 @@ export function LibraryScreen() {
     }
   }, []);
 
+  useEffect(() => {
+    const trimmed = searchText.trim();
+    const timer = setTimeout(() => {
+      setDebouncedQuery((prev) => (prev === trimmed ? prev : trimmed));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
   const loadReels = useCallback(
     async (
       targetPage: number,
       mode: "initial" | "refresh" | "more",
       filter: ActiveFilter,
+      searchQuery: string,
     ) => {
       if (mode === "initial") setLoading(true);
       if (mode === "refresh") setRefreshing(true);
@@ -88,6 +100,7 @@ export function LibraryScreen() {
           status: filter.kind === "STATUS" ? filter.status : undefined,
           categoryId:
             filter.kind === "CATEGORY" ? filter.categoryId : undefined,
+          q: searchQuery || undefined,
         });
 
         setPage(result.pagination.page);
@@ -114,8 +127,8 @@ export function LibraryScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadCategories();
-      void loadReels(1, "initial", activeFilter);
-    }, [activeFilter, loadCategories, loadReels]),
+      void loadReels(1, "initial", activeFilter, debouncedQuery);
+    }, [activeFilter, debouncedQuery, loadCategories, loadReels]),
   );
 
   const handleOpenReel = useCallback(
@@ -145,8 +158,11 @@ export function LibraryScreen() {
     (savedReel: ReelRecord) => {
       void loadCategories();
 
-      if (activeFilter.kind !== "ALL" && activeFilter.kind !== "STATUS") {
-        void loadReels(1, "refresh", activeFilter);
+      if (
+        (activeFilter.kind !== "ALL" && activeFilter.kind !== "STATUS") ||
+        debouncedQuery.length > 0
+      ) {
+        void loadReels(1, "refresh", activeFilter, debouncedQuery);
         return;
       }
 
@@ -156,7 +172,7 @@ export function LibraryScreen() {
       });
       setTotalItems((prev) => prev + 1);
     },
-    [activeFilter, loadCategories, loadReels],
+    [activeFilter, debouncedQuery, loadCategories, loadReels],
   );
 
   const allChips: ActiveFilter[] = [
@@ -188,6 +204,41 @@ export function LibraryScreen() {
         <Text style={styles.headerCount}>
           {totalItems} {totalItems === 1 ? "Reel" : "Reels"}
         </Text>
+      </View>
+
+      <View style={styles.searchContainer}>
+        <Ionicons
+          name="search-outline"
+          size={18}
+          color={colors.textSecondary}
+        />
+        <TextInput
+          style={styles.searchInput}
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Search captions, notes, categories..."
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        {searchText.length > 0 && (
+          <Pressable
+            onPress={() => {
+              setSearchText("");
+              setDebouncedQuery("");
+            }}
+            accessibilityLabel="Clear search"
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <Ionicons
+              name="close-circle"
+              size={18}
+              color={colors.textSecondary}
+            />
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.chipsContainer}>
@@ -243,7 +294,9 @@ export function LibraryScreen() {
           <Text style={styles.emptySubtitle}>{errorMessage}</Text>
           <Pressable
             style={styles.retryButton}
-            onPress={() => void loadReels(1, "initial", activeFilter)}
+            onPress={() =>
+              void loadReels(1, "initial", activeFilter, debouncedQuery)
+            }
             accessibilityRole="button"
           >
             <Text style={styles.retryButtonText}>Retry</Text>
@@ -254,6 +307,7 @@ export function LibraryScreen() {
           data={reels}
           keyExtractor={(item) => item.id}
           renderItem={renderReelItem}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={
             reels.length === 0 ? styles.emptyContainer : styles.listContent
           }
@@ -262,7 +316,7 @@ export function LibraryScreen() {
               refreshing={refreshing}
               onRefresh={() => {
                 void loadCategories();
-                void loadReels(1, "refresh", activeFilter);
+                void loadReels(1, "refresh", activeFilter, debouncedQuery);
               }}
               tintColor={colors.accentPrimary}
               colors={[colors.accentPrimary]}
@@ -271,7 +325,7 @@ export function LibraryScreen() {
           }
           onEndReached={() => {
             if (hasNextPage && !loadingMore) {
-              void loadReels(page + 1, "more", activeFilter);
+              void loadReels(page + 1, "more", activeFilter, debouncedQuery);
             }
           }}
           onEndReachedThreshold={0.4}
@@ -286,13 +340,17 @@ export function LibraryScreen() {
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons
-                name="film-outline"
+                name={debouncedQuery ? "search-outline" : "film-outline"}
                 size={42}
                 color={colors.textMuted}
               />
-              <Text style={styles.emptyTitle}>No Reels here yet</Text>
+              <Text style={styles.emptyTitle}>
+                {debouncedQuery ? "No matching Reels" : "No Reels here yet"}
+              </Text>
               <Text style={styles.emptySubtitle}>
-                Tap the + button below to paste and save an Instagram Reel link.
+                {debouncedQuery
+                  ? `No saved Reels matched "${debouncedQuery}".`
+                  : "Tap the + button below to paste and save an Instagram Reel link."}
               </Text>
             </View>
           }
@@ -337,6 +395,25 @@ const styles = StyleSheet.create({
   headerCount: {
     ...typography.label,
     color: colors.textSecondary,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    minHeight: touchTarget.minSize,
+    borderRadius: radii.sm,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
+  },
+  searchInput: {
+    flex: 1,
+    ...typography.body,
+    color: colors.textPrimary,
+    paddingVertical: spacing.xs,
   },
   chipsContainer: {
     paddingVertical: spacing.sm,

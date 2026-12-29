@@ -13,6 +13,7 @@ export interface ListReelsParams {
   status?: ReelStatus;
   categoryId?: string;
   collectionId?: string;
+  q?: string;
 }
 
 export async function fetchReels(
@@ -24,6 +25,8 @@ export async function fetchReels(
   if (params.status) query.set("status", params.status);
   if (params.categoryId) query.set("categoryId", params.categoryId);
   if (params.collectionId) query.set("collectionId", params.collectionId);
+  const trimmedQ = params.q?.trim();
+  if (trimmedQ) query.set("q", trimmedQ);
 
   const qs = query.toString();
   const path = qs ? `/reels?${qs}` : "/reels";

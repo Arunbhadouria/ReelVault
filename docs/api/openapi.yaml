@@ -302,6 +302,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive keyword search across Reel captions, private notes, and URLs
+          schema:
+            type: string
+            maxLength: 100
         - name: sortBy
           in: query
           required: false

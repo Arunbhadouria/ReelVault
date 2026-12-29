@@ -111,7 +111,8 @@ export async function findReelsPaginated(
   userId: string,
   query: ReelsQueryInput,
 ): Promise<PaginatedReelsResult> {
-  const { page, limit, status, categoryId, collectionId, sortBy, order } = query;
+  const { page, limit, status, categoryId, collectionId, q, sortBy, order } =
+    query;
   const skip = (page - 1) * limit;
 
   // Build type-safe where clause
@@ -139,6 +140,30 @@ export async function findReelsPaginated(
         userId,
       },
     };
+  }
+
+  if (q) {
+    where.OR = [
+      { caption: { contains: q, mode: "insensitive" } },
+      { normalizedUrl: { contains: q, mode: "insensitive" } },
+      {
+        notes: {
+          some: {
+            content: { contains: q, mode: "insensitive" },
+          },
+        },
+      },
+      {
+        categories: {
+          some: {
+            userId,
+            category: {
+              name: { contains: q, mode: "insensitive" },
+            },
+          },
+        },
+      },
+    ];
   }
 
   const [totalItems, rows] = await prisma.$transaction([

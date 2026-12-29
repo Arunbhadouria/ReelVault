@@ -57,6 +57,12 @@ export const reelsQuerySchema = z.object({
   status: z.enum(ReelStatus).optional(),
   categoryId: z.uuid("Invalid category UUID").optional(),
   collectionId: z.uuid("Invalid collection UUID").optional(),
+  q: z
+    .string()
+    .trim()
+    .max(100, "Search query must be at most 100 characters")
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined)),
   sortBy: z.enum(["savedAt", "createdAt"]).default("savedAt"),
   order: z.enum(["asc", "desc"]).default("desc"),
 });

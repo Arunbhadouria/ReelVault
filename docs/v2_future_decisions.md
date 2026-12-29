@@ -70,6 +70,19 @@ Deferring AI features to V2 avoids premature complexity while giving ReelVault a
 
 ---
 
+### 2.5 Silent Background Share + AI Content Extraction
+
+**Problem:** Tapping `Share -> ReelVault` mid-scroll currently opens a full modal, interrupting Instagram browsing—and many Reels have vague or missing captions, leaving nothing useful to classify or search.
+
+**V2 Decision:**
+1. **Silent Android Share:** Save the Reel URL in the background with a short `"Saved to ReelVault"` Android toast so the user stays in Instagram. Review and reminder scheduling happen later when the user opens the app intentionally.
+2. **Background Extraction Pipeline (BullMQ):**
+   - Check extracted caption/embed text first (fast & low-cost).
+   - When media is accessible and captions are vague, extract spoken words + on-screen video text via external multimodal APIs (never running heavy local Whisper/`ffmpeg` on the `908 MiB` EC2 server).
+   - Generate a clean auto-caption, short key takeaways, and category suggestions—failing open safely (`NEEDS_CONTEXT`) if Instagram blocks scraping, never guessing.
+
+---
+
 ## 3. Model Provider Abstraction & Engineering Practices
 
 To avoid vendor lock-in and keep local development free for learning:
@@ -84,10 +97,9 @@ To avoid vendor lock-in and keep local development free for learning:
 
 ---
 
-## 4. V1 Pre-Requisites (Complete First)
+## 4. V1 Pre-Requisites (Completed)
 
-Before starting V2:
-- [ ] V1 Keyword Search (`GET /api/v1/reels?q=...` across captions and private notes)
-- [ ] V1 Bulk Instagram ZIP Import (`/api/v1/imports` + BullMQ worker)
-- [ ] V1 Automated Tests (`vitest`)
-- [ ] V1 Mobile App Core Integration
+- [x] V1 Keyword Search (`GET /api/v1/reels?q=...` across captions, notes, categories, and URLs + Library search bar)
+- [x] V1 Automated Tests (`vitest` — 9/9 passing across unit, auth, and reels/privacy suites)
+- [x] V1 Mobile App Core Integration (+ Live AWS EC2 & EAS `.apk`)
+- [~] V1 Bulk Instagram ZIP Import *(skipped for V1 in favor of Android `Share -> ReelVault`)*
